@@ -1,7 +1,7 @@
-from fastapi import FastAPI, HTTPException
 import joblib
 import pandas as pd
 import requests
+from fastapi import FastAPI, HTTPException
 
 app = FastAPI()
 
@@ -62,21 +62,29 @@ def home():
 
 @app.get("/predict/{nom_pokemon}")
 def predict_by_name(nom_pokemon: str):
-    # 1. Appel à PokeAPI
-    response = requests.get(f"https://pokeapi.co/api/v2/pokemon/{nom_pokemon.lower()}")
+    try:
+        response = requests.get(
+            f"https://pokeapi.co/api/v2/pokemon/{nom_pokemon.lower()}",
+            timeout=5
+        )
+    except requests.exceptions.Timeout:
+        raise HTTPException(status_code=504, detail="PokeAPI met trop de temps à répondre")
+    except requests.exceptions.ConnectionError:
+        raise HTTPException(status_code=503, detail="Impossible de contacter PokeAPI")
+
     if response.status_code != 200:
         raise HTTPException(status_code=404, detail=f"Pokémon '{nom_pokemon}' introuvable sur PokeAPI")
 
     data_api = response.json()
 
-    # 2. Extraction des stats
+    #  Extraction des stats
     stats = {s['stat']['name']: s['base_stat'] for s in data_api['stats']}
 
-    # 3. Extraction et traduction des types
+    #  Extraction et traduction des types
     types_en = [t['type']['name'] for t in data_api['types']]
     types_fr = [TYPE_TRANSLATION.get(t, t) for t in types_en]
 
-    # 4. Prédiction
+    #  Prédiction
     taux = make_prediction(stats, types_fr)
 
     return {

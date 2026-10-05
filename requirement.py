@@ -1,13 +1,12 @@
-import pandas as pd
+import joblib
 import mlflow
 import mlflow.sklearn
-from sklearn.model_selection import train_test_split, cross_val_score
-from sklearn.preprocessing import StandardScaler
+import pandas as pd
+from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import cross_val_score, train_test_split
+from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeRegressor
-from sklearn.ensemble import RandomForestRegressor
-import joblib
-from sklearn.ensemble import RandomForestRegressor
 
 # Chargement de la jeux de données
 df = pd.read_csv('dataset.csv', sep='\t', index_col=0)
