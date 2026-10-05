@@ -1,0 +1,6 @@
+[core]
+    remote = project
+['remote "monstockage"']
+    url = /home/fetranirina/Documents/FETRA/M1/IA
+['remote "project"']
+    url = https://drive.google.com/drive/my-drive?hl=fr
