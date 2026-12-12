@@ -2,6 +2,7 @@ import joblib
 import pandas as pd
 import requests
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 
 app = FastAPI()
 
@@ -57,7 +58,7 @@ def make_prediction(stats: dict, types: list, generation: int = 1, legendaire: i
 
 @app.get("/")
 def home():
-    return {"message": "API de prédiction du taux de victoire Pokémon"}
+    return FileResponse("index.html")
 
 
 @app.get("/predict/{nom_pokemon}")
