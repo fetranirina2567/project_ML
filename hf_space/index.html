@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prédicteur Pokémon</title>
+<style>
+  :root { --bg:#f4f6fb; --carte:#fff; --texte:#1f2430; --accent:#3b5bdb; --piste:#e9ecef; --bord:#ccd1da; --erreur:#c92a2a; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14161c; --carte:#1e222b; --texte:#e8eaf0; --accent:#7c93f5; --piste:#2c313c; --bord:#3a4050; --erreur:#ff8787; }
+  }
+  body { font-family: system-ui, sans-serif; background:var(--bg); color:var(--texte); margin:0; display:flex; justify-content:center; padding:2rem 1rem; }
+  main { background:var(--carte); max-width:520px; width:100%; padding:2rem; border-radius:16px; box-shadow:0 4px 20px rgba(0,0,0,.12); }
+  h1 { font-size:1.4rem; margin:0 0 .3rem; }
+  p.aide { margin:0 0 1.2rem; opacity:.75; font-size:.9rem; }
+  form { display:flex; gap:.5rem; }
+  input { flex:1; padding:.7rem; border:1px solid var(--bord); border-radius:8px; font-size:1rem; background:var(--carte); color:var(--texte); }
+  button { padding:.7rem 1.2rem; border:0; border-radius:8px; background:var(--accent); color:#fff; font-size:1rem; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:wait; }
+  #resultat { margin-top:1.5rem; }
+  #resultat.erreur { color:var(--erreur); }
+  .nom { font-size:1.2rem; font-weight:600; }
+  .taux { font-size:2.6rem; font-weight:700; color:var(--accent); margin:.2rem 0; }
+  .barre { background:var(--piste); border-radius:8px; height:12px; overflow:hidden; }
+  .barre > div { background:var(--accent); height:100%; }
+  .stat { display:grid; grid-template-columns:140px 1fr 36px; gap:.5rem; align-items:center; margin:.45rem 0; font-size:.9rem; }
+  h2 { font-size:1rem; margin:1.4rem 0 .4rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Prédiction du taux de victoire</h1>
+  <p class="aide">Entrez un nom de Pokémon en anglais (pikachu, charizard, mewtwo…).</p>
+  <form id="form">
+    <input id="nom" type="text" value="pikachu" autocomplete="off" aria-label="Nom du Pokémon">
+    <button id="bouton" type="submit" disabled>Prédire</button>
+  </form>
+  <div id="resultat" aria-live="polite">Chargement du modèle…</div>
+</main>
+
+<script>
+  const TYPES_FR = {
+    normal: "Normal", fire: "Feu", water: "Eau", electric: "Electrik", grass: "Plante",
+    ice: "Glace", fighting: "Combat", poison: "Poison", ground: "Sol", flying: "Vol",
+    psychic: "Psy", bug: "Insecte", rock: "Roche", ghost: "Spectre", dragon: "Dragon",
+    dark: "Tenebres", steel: "Acier", fairy: "Fee"
+  };
+  const STATS = {
+    "hp": "POINTS_DE_VIE", "attack": "NIVEAU_ATTAQUE", "defense": "NIVEAU_DEFENSE",
+    "special-attack": "NIVEAU_ATTAQUE_SPECIALE", "special-defense": "NIVEAU_DEFENSE_SPECIALE",
+    "speed": "VITESSE"
+  };
+
+  const form = document.getElementById("form");
+  const input = document.getElementById("nom");
+  const bouton = document.getElementById("bouton");
+  const resultat = document.getElementById("resultat");
+  let model = null;
+  const idx = {};
+
+  function el(tag, classe, texte) {
+    const e = document.createElement(tag);
+    if (classe) e.className = classe;
+    if (texte !== undefined) e.textContent = texte;
+    return e;
+  }
+
+  function barre(pourcent) {
+    const piste = el("div", "barre");
+    const rempli = el("div");
+    rempli.style.width = Math.min(Math.max(pourcent, 0), 100) + "%";
+    piste.appendChild(rempli);
+    return piste;
+  }
+
+  // Meme logique que api.py : colonnes absentes a 0, generation 1, non legendaire
+  function predire(stats, types) {
+    const x = new Array(model.columns.length).fill(0);
+    const poser = (nom, v) => { if (nom in idx) x[idx[nom]] = v; };
+    for (const [cleApi, col] of Object.entries(STATS)) poser(col, stats[cleApi]);
+    poser("GENERATION", 1);
+    poser("LEGENDAIRE", 0);
+    poser("TYPE_1_" + types[0], 1);
+    poser("TYPE_2_" + (types[1] || "Aucun"), 1);
+    model.num_cols.forEach((c, k) => {
+      const i = idx[c.trim()];
+      x[i] = (x[i] - model.mean[k]) / model.scale[k];
+    });
+    const xf = x.map(Math.fround);
+    let somme = 0;
+    for (const a of model.trees) {
+      let i = 0;
+      while (a.l[i] !== -1) i = xf[a.f[i]] <= a.t[i] ? a.l[i] : a.r[i];
+      somme += a.v[i];
+    }
+    return somme / model.trees.length;
+  }
+
+  function afficher(nom, types, stats, taux) {
+    resultat.className = "";
+    resultat.replaceChildren();
+    resultat.appendChild(el("div", "nom", nom.charAt(0).toUpperCase() + nom.slice(1) + " (" + types.join(", ") + ")"));
+    resultat.appendChild(el("div", "taux", (taux * 100).toFixed(1) + " %"));
+    resultat.appendChild(barre(taux * 100));
+    resultat.appendChild(el("h2", null, "Statistiques utilisées par le modèle"));
+    for (const [cle, valeur] of Object.entries(stats)) {
+      const ligne = el("div", "stat");
+      ligne.appendChild(el("span", null, cle));
+      ligne.appendChild(barre((valeur / 255) * 100));
+      ligne.appendChild(el("span", null, String(valeur)));
+      resultat.appendChild(ligne);
+    }
+  }
+
+  async function charger() {
+    try {
+      const r = await fetch("model.json");
+      if (!r.ok) throw new Error("model.json introuvable");
+      model = await r.json();
+      model.columns.forEach((c, i) => { idx[c.trim()] = i; });
+      resultat.textContent = "";
+      bouton.disabled = false;
+    } catch (err) {
+      resultat.className = "erreur";
+      resultat.textContent = "Impossible de charger le modèle : " + err.message;
+    }
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nom = input.value.trim().toLowerCase();
+    if (!nom || !model) return;
+    bouton.disabled = true;
+    resultat.className = "";
+    resultat.textContent = "Chargement…";
+    try {
+      const r = await fetch("https://pokeapi.co/api/v2/pokemon/" + encodeURIComponent(nom));
+      if (r.status === 404) throw new Error("Pokémon introuvable. Vérifiez l'orthographe (en anglais).");
+      if (!r.ok) throw new Error("PokeAPI a répondu avec l'erreur " + r.status);
+      const data = await r.json();
+      const stats = {};
+      data.stats.forEach((s) => { stats[s.stat.name] = s.base_stat; });
+      const types = data.types.map((t) => TYPES_FR[t.type.name] || t.type.name);
+      afficher(nom, types, stats, predire(stats, types));
+    } catch (err) {
+      resultat.className = "erreur";
+      resultat.textContent = err instanceof TypeError ? "Impossible de contacter PokeAPI." : err.message;
+    } finally {
+      bouton.disabled = false;
+    }
+  });
+
+  charger();
+</script>
+</body>
+</html>
