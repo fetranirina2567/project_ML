@@ -58,7 +58,8 @@ for _ in range(50):
     attendu = model.predict(pd.DataFrame([x], columns=columns))[0]
     ecart = max(ecart, abs(attendu - predire(x)))
 print("Ecart maximal avec scikit-learn :", ecart)
-assert ecart < 1e-4, "Export incorrect"
+if ecart >= 1e-4:
+    raise SystemExit("Export incorrect")
 
 contenu = {
     "columns": columns,
