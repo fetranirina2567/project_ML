@@ -1,6 +1,6 @@
 # Prédiction du taux de victoire d'un Pokémon
 
-Pétit projet d'IA : un modèle de régression prédit le taux de victoire d'un Pokémon à partir de ses statistiques de base, exposé par une API FastAPI et déployé sur Hugging Face Spaces.
+Projet final d'IA (M1) : un modèle de régression prédit le taux de victoire d'un Pokémon à partir de ses statistiques de base, exposé par une API FastAPI et déployé sur Hugging Face Spaces.
 
 **Démo en ligne :** https://huggingface.co/spaces/fetranirina2567/pokemon-predictor
 
@@ -31,12 +31,12 @@ Comparaison par validation croisée à 10 blocs (suivie dans MLflow, expérience
 | Modèle | RMSE (validation croisée) |
 |---|---|
 | Régression linéaire | 0,0768 |
-| Arbre de décision | A_COMPLETER |
-| Random Forest | A_COMPLETER |
+| Arbre de décision | 0,0715 |
+| Random Forest | 0,0557 |
 
 Modèle retenu : `RandomForestRegressor(n_estimators=100, random_state=42)`, avec les paramètres par défaut (pas d'optimisation des hyperparamètres).
 
-Résultat sur le jeu de test : RMSE = A_COMPLETER, R² = A_COMPLETER.
+Résultat sur le jeu de test (157 Pokémon jamais vus pendant l'entraînement, calculé par `evaluate_model.py`) : RMSE = 0,0511 et R² = 0,958. L'erreur moyenne est donc d'environ 5 points de pourcentage sur le taux de victoire.
 
 La vitesse (`VITESSE`) est de loin la variable la plus corrélée au taux de victoire (corrélation d'environ 0,94).
 
@@ -111,3 +111,10 @@ dataset.csv.dvc        données suivies par DVC
 .github/workflows/     intégration continue
 ```
 
+## 11. Limites
+
+- `NUMERO` (numéro du Pokédex) fait partie des variables d'entraînement, mais vaut 0 à la prédiction : ce n'est pas une information prédictive et cela doit être corrigé dans une prochaine version.
+- DVC n'a pas de stockage distant : les données ne sont sauvegardées qu'en local.
+- Pas de surveillance du modèle en production (Evidently AI non mis en place).
+- L'API et le Space dépendent de la disponibilité de PokeAPI.
+- Le modèle repose presque uniquement sur la vitesse.
