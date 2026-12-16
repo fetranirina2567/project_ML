@@ -6,4 +6,3 @@ mlruns/
 mlflow.db
 *.pyc
 .coverage
-pytest.ini
