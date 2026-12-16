@@ -80,7 +80,11 @@ for name, model in models.items() :
         # Enregistrement de la métrique
         mlflow.log_metric("rmse_cv",rmse)
         model.fit(X, Y)
-        mlflow.sklearn.log_model(model, "model",  skops_trusted_types=["sklearn.tree._tree.Tree"]) 
+        mlflow.sklearn.log_model(
+            model,
+            name="model",
+            skops_trusted_types=["sklearn.tree._tree.Tree"],
+        )
         print(f"{name}, RMSE = {rmse:.4f} (run enregistré dans mlflow)")
 
 # Entraîner le modèle final sur toutes les données d'entraînement
@@ -91,7 +95,7 @@ model_rf.fit(X, Y)
 joblib.dump(model_rf, 'model.pkl')
 joblib.dump(scaler, 'scaler.pkl')
 
-# Sauvegarder aussi la liste des colonnes attendues par le modèle (important pour FastAPI)
+# Sauvegarder aussi la liste des colonnes attendues par le modèle 
 joblib.dump(X.columns.tolist(), 'columns.pkl')
 
 print("Modèle, scaler et colonnes sauvegardés avec succès.")
