@@ -111,10 +111,3 @@ dataset.csv.dvc        données suivies par DVC
 .github/workflows/     intégration continue
 ```
 
-## 11. Limites
-
-- `NUMERO` (numéro du Pokédex) fait partie des variables d'entraînement, mais vaut 0 à la prédiction : ce n'est pas une information prédictive et cela doit être corrigé dans une prochaine version.
-- DVC n'a pas de stockage distant : les données ne sont sauvegardées qu'en local.
-- Pas de surveillance du modèle en production (Evidently AI non mis en place).
-- L'API et le Space dépendent de la disponibilité de PokeAPI.
-- Le modèle repose presque uniquement sur la vitesse.
