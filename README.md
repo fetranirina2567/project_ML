@@ -1,6 +1,6 @@
 # Prédiction du taux de victoire d'un Pokémon
 
-Projet final d'IA (M1) : un modèle de régression prédit le taux de victoire d'un Pokémon à partir de ses statistiques de base, exposé par une API FastAPI et déployé sur Hugging Face Spaces.
+Pétit projet d'IA : un modèle de régression prédit le taux de victoire d'un Pokémon à partir de ses statistiques de base, exposé par une API FastAPI et déployé sur Hugging Face Spaces.
 
 **Démo en ligne :** https://huggingface.co/spaces/fetranirina2567/pokemon-predictor
 
